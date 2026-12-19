@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Об'єкти — Схеми електрощитків</title>
+  <link href="https://fonts.googleapis.com/css2?family=Jura:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; font-family: 'Jura', sans-serif; }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    h1 { margin: 0; font-size: 1.5rem; }
+
+    /* Кнопки регіонів */
+    .regions {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .region-btn {
+      padding: 14px 8px;
+      font-size: 1.15rem;
+      font-weight: 700;
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      cursor: pointer;
+      transition: 0.15s;
+      color: var(--text);
+    }
+    .region-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    /* Кнопки */
+    .btn {
+      padding: 10px 14px;
+      border: none;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.95rem;
+      transition: 0.15s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    /* Список міст та об'єктів */
+    .panel {
+      background: var(--card);
+      padding: 18px;
+      border-radius: 14px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+    .city-group { margin-bottom: 20px; }
+    .city-group:last-child { margin-bottom: 0; }
+    .city-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--primary);
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+      border-bottom: 2px solid var(--border);
+    }
+    .object-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 14px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .object-item:hover { border-color: var(--primary); background: #eff6ff; }
+    .object-name { font-size: 1.1rem; font-weight: 700; }
+    .badge {
+      font-size: 0.8rem;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-weight: 700;
+    }
+    .badge-ok { background: #dcfce7; color: #166534; }
+    .badge-empty { background: #e2e8f0; color: #475569; }
+
+    .empty { color: var(--muted); text-align: center; padding: 24px 10px; }
+
+    /* Модальні вікна */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.7);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 20px;
+      width: 100%;
+      max-width: 480px;
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+    .modal-photo { max-width: 900px; text-align: center; }
+    .modal-photo img {
+      max-width: 100%;
+      max-height: 75vh;
+      border-radius: 8px;
+      margin-top: 10px;
+      background: #000;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      gap: 10px;
+    }
+    .modal-header h2, .modal-header h3 { margin: 0; }
+    .form-group { margin-bottom: 14px; }
+    label { display: block; font-weight: 700; margin-bottom: 6px; }
+    input[type="text"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 1rem;
+    }
+    .actions-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .status { font-size: 0.9rem; color: var(--muted); margin-top: 8px; text-align: center; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>⚡ Об'єкти та електрощитки</h1>
+    <button class="btn btn-primary" onclick="openAddModal()">+ Додати об'єкт</button>
+  </header>
+
+  <!-- 3 регіони -->
+  <div class="regions">
+    <button class="region-btn active" onclick="selectRegion('Захід', this)">Захід</button>
+    <button class="region-btn" onclick="selectRegion('Центр', this)">Центр</button>
+    <button class="region-btn" onclick="selectRegion('Схід', this)">Схід</button>
+  </div>
+
+  <!-- Список об'єктів -->
+  <div class="panel" id="objectsList">
+    <div class="empty">Завантаження списку об'єктів...</div>
+  </div>
+</div>
+
+<!-- Вікно додавання нового об'єкта -->
+<div class="modal-backdrop" id="addModal" onclick="if(event.target === this) closeModal('addModal')">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Новий об'єкт</h2>
+      <button class="btn btn-outline" onclick="closeModal('addModal')">✕</button>
+    </div>
+    <div class="form-group">
+      <label>Регіон</label>
+      <select id="inpRegion">
+        <option value="Захід">Захід</option>
+        <option value="Центр">Центр</option>
+        <option value="Схід">Схід</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Місто (наприклад: Ужгород, Львів, Київ)</label>
+      <input type="text" id="inpCity" placeholder="Введіть місто">
+    </div>
+    <div class="form-group">
+      <label>Назва об'єкта / адреса</label>
+      <input type="text" id="inpName" placeholder="Наприклад: ЖК Варшавський">
+    </div>
+    <div style="display:flex; gap:10px; justify-content:flex-end;">
+      <button class="btn btn-outline" onclick="closeModal('addModal')">Скасувати</button>
+      <button class="btn btn-primary" id="saveObjBtn" onclick="saveNewObject()">Зберегти</button>
+    </div>
+  </div>
+</div>
+
+<!-- Вікно конкретного об'єкта -->
+<div class="modal-backdrop" id="objectModal" onclick="if(event.target === this) closeModal('objectModal')">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <div id="objModalCity" style="color:var(--muted); font-size:0.9rem;"></div>
+        <h2 id="objModalTitle">Назва об'єкта</h2>
+      </div>
+      <button class="btn btn-outline" onclick="closeModal('objectModal')">✕</button>
+    </div>
+
+    <div class="actions-stack">
+      <button class="btn btn-primary" id="btnViewSchema" onclick="openSchemaPhoto()">
+        🔍 Переглянути схему електрощитка
+      </button>
+
+      <!-- Прихований input для завантаження файлу з телефону/ПК -->
+      <input type="file" id="hiddenFileInput" accept="image/*" style="display:none;" onchange="uploadPhotoForCurrentObject(event)">
+      <button class="btn btn-success" id="btnUploadFile" onclick="document.getElementById('hiddenFileInput').click()">
+        📎 Додати файл (фото щитка)
+      </button>
+
+      <div class="status" id="objUploadStatus"></div>
+
+      <hr style="border:none; border-top:1px solid var(--border); width:100%; margin:6px 0;">
+      <button class="btn btn-danger" onclick="deleteCurrentObject()">🗑 Видалити об'єкт</button>
+    </div>
+  </div>
+</div>
+
+<!-- Вікно перегляду фото на весь екран -->
+<div class="modal-backdrop" id="photoModal" onclick="if(event.target === this) closeModal('photoModal')">
+  <div class="modal modal-photo">
+    <div class="modal-header">
+      <h3 id="photoTitle">Схема електрощитка</h3>
+      <button class="btn btn-outline" onclick="closeModal('photoModal')">✕</button>
+    </div>
+    <div id="photoLoading" class="empty">Завантаження фото...</div>
+    <img id="photoPreview" src="" alt="Схема електрощитка" style="display:none;">
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getDatabase, ref, onValue, get, set, push, update, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+  const firebaseConfig = {
+    databaseURL: "https://oblk-61474-default-rtdb.firebaseio.com/"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+  const listRef = ref(db, "panels_list");
+
+  let allObjects = {};
+  let currentRegion = "Захід";
+  let selectedObjectId = null;
+
+  // 1. Завантажуємо лише легкий список (без фото!)
+  onValue(listRef, (snapshot) => {
+    allObjects = snapshot.val() || {};
+    renderList();
+  });
+
+  window.selectRegion = (region, btn) => {
+    currentRegion = region;
+    document.querySelectorAll('.region-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderList();
+  };
+
+  function renderList() {
+    const container = document.getElementById('objectsList');
+    const items = Object.entries(allObjects)
+      .map(([id, val]) => ({ id, ...val }))
+      .filter(item => item.region === currentRegion);
+
+    if (items.length === 0) {
+      container.innerHTML = `<div class="empty">У регіоні «${currentRegion}» ще немає об'єктів.</div>`;
+      return;
+    }
+
+    const byCity = {};
+    items.forEach(item => {
+      const city = item.city || "Інше";
+      if (!byCity[city]) byCity[city] = [];
+      byCity[city].push(item);
+    });
+
+    let html = "";
+    Object.keys(byCity).sort().forEach(city => {
+      html += `<div class="city-group">
+        <div class="city-title">📍 ${city}</div>`;
+      byCity[city].forEach(obj => {
+        const badge = obj.hasPhoto
+          ? `<span class="badge badge-ok">Є фото</span>`
+          : `<span class="badge badge-empty">Немає фото</span>`;
+        html += `
+          <div class="object-item" onclick="openObjectModal('${obj.id}')">
+            <div class="object-name">${obj.name}</div>
+            ${badge}
+          </div>
+        `;
+      });
+      html += `</div>`;
+    });
+
+    container.innerHTML = html;
+  }
+
+  // 2. Додавання нового об'єкта
+  window.openAddModal = () => {
+    document.getElementById('inpRegion').value = currentRegion;
+    document.getElementById('inpCity').value = "";
+    document.getElementById('inpName').value = "";
+    document.getElementById('addModal').classList.add('open');
+  };
+
+  window.saveNewObject = async () => {
+    const region = document.getElementById('inpRegion').value;
+    const city = document.getElementById('inpCity').value.trim();
+    const name = document.getElementById('inpName').value.trim();
+    if (!city || !name) {
+      alert("Вкажіть місто та назву об'єкта!");
+      return;
+    }
+
+    const btn = document.getElementById('saveObjBtn');
+    btn.disabled = true;
+    try {
+      const newRef = await push(listRef, {
+        region,
+        city,
+        name,
+        hasPhoto: false,
+        createdAt: Date.now()
+      });
+      closeModal('addModal');
+      // Перемикаємо регіон, якщо додали в інший
+      document.querySelectorAll('.region-btn').forEach(b => {
+        if (b.textContent === region) window.selectRegion(region, b);
+      });
+      // Одразу відкриваємо створений об'єкт, щоб можна було додати фото
+      openObjectModal(newRef.key);
+    } catch (err) {
+      alert("Помилка збереження: " + err.message);
+    } finally {
+      btn.disabled = false;
+    }
+  };
+
+  // 3. Відкриття картки об'єкта
+  window.openObjectModal = (id) => {
+    const obj = allObjects[id];
+    if (!obj) return;
+    selectedObjectId = id;
+    document.getElementById('objModalCity').textContent = `${obj.region} • ${obj.city}`;
+    document.getElementById('objModalTitle').textContent = obj.name;
+    document.getElementById('objUploadStatus').textContent = "";
+
+    const viewBtn = document.getElementById('btnViewSchema');
+    const uploadBtn = document.getElementById('btnUploadFile');
+    if (obj.hasPhoto) {
+      viewBtn.style.display = "inline-flex";
+      uploadBtn.textContent = "🔄 Замінити фото щитка";
+    } else {
+      viewBtn.style.display = "none";
+      uploadBtn.textContent = "📎 Додати файл (фото щитка)";
+    }
+
+    document.getElementById('objectModal').classList.add('open');
+  };
+
+  // 4. Завантаження та стиснення фото в окрему гілку panels_photos/{id}
+  window.uploadPhotoForCurrentObject = (event) => {
+    const file = event.target.files[0];
+    if (!file || !selectedObjectId) return;
+
+    const status = document.getElementById('objUploadStatus');
+    const uploadBtn = document.getElementById('btnUploadFile');
+    status.textContent = "Стиснення та завантаження...";
+    uploadBtn.disabled = true;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = async () => {
+        const canvas = document.createElement('canvas');
+        const MAX_WIDTH = 1400; // Достатньо чітко для номіналів автоматів
+        let w = img.width;
+        let h = img.height;
+        if (w > MAX_WIDTH) {
+          h = Math.round(h * (MAX_WIDTH / w));
+          w = MAX_WIDTH;
+        }
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+
+        const base64 = canvas.toDataURL('image/jpeg', 0.78);
+        const kb = Math.round((base64.length * 3 / 4) / 1024);
+
+        try {
+          await set(ref(db, `panels_photos/${selectedObjectId}`), base64);
+          await update(ref(db, `panels_list/${selectedObjectId}`), {
+            hasPhoto: true,
+            updatedAt: Date.now()
+          });
+          status.textContent = `✅ Фото збережено (~${kb} КБ)`;
+          document.getElementById('btnViewSchema').style.display = "inline-flex";
+          uploadBtn.textContent = "🔄 Замінити фото щитка";
+        } catch (err) {
+          status.textContent = "❌ Помилка: " + err.message;
+        } finally {
+          uploadBtn.disabled = false;
+          event.target.value = "";
+        }
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  // 5. Підвантаження ТІЛЬКИ ОДНОГО фото при натисканні «Переглянути схему»
+  window.openSchemaPhoto = async () => {
+    if (!selectedObjectId) return;
+    const obj = allObjects[selectedObjectId];
+    document.getElementById('photoTitle').textContent = `${obj.city} — ${obj.name}`;
+    const imgEl = document.getElementById('photoPreview');
+    const loadingEl = document.getElementById('photoLoading');
+
+    imgEl.style.display = "none";
+    imgEl.src = "";
+    loadingEl.style.display = "block";
+    loadingEl.textContent = "Завантаження фото...";
+    document.getElementById('photoModal').classList.add('open');
+
+    try {
+      const snap = await get(ref(db, `panels_photos/${selectedObjectId}`));
+      if (snap.exists()) {
+        imgEl.src = snap.val();
+        loadingEl.style.display = "none";
+        imgEl.style.display = "block";
+      } else {
+        loadingEl.textContent = "Фото не знайдено в базі.";
+      }
+    } catch (err) {
+      loadingEl.textContent = "Помилка завантаження: " + err.message;
+    }
+  };
+
+  // 6. Видалення об'єкта разом із фото
+  window.deleteCurrentObject = async () => {
+    if (!selectedObjectId) return;
+    const obj = allObjects[selectedObjectId];
+    if (!confirm(`Видалити об'єкт «${obj.name}» разом із фото?`)) return;
+
+    await remove(ref(db, `panels_photos/${selectedObjectId}`));
+    await remove(ref(db, `panels_list/${selectedObjectId}`));
+    closeModal('objectModal');
+    selectedObjectId = null;
+  };
+
+  window.closeModal = (id) => {
+    document.getElementById(id).classList.remove('open');
+  };
+</script>
+
+</body>
+</html>
