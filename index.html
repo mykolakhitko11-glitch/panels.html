@@ -81,6 +81,7 @@
     .btn-success { background: var(--success); color: #fff; }
     .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
     .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 6px 10px; font-size: 0.85rem; }
     .btn:disabled { opacity: 0.6; cursor: not-allowed; }
 
     /* Список міст та об'єктів */
@@ -111,6 +112,7 @@
       margin-bottom: 8px;
       cursor: pointer;
       transition: 0.15s;
+      gap: 10px;
     }
     .object-item:hover { border-color: var(--primary); background: #eff6ff; }
     .object-name { font-size: 1.1rem; font-weight: 700; }
@@ -119,18 +121,59 @@
       padding: 4px 8px;
       border-radius: 6px;
       font-weight: 700;
+      white-space: nowrap;
     }
     .badge-ok { background: #dcfce7; color: #166534; }
     .badge-empty { background: #e2e8f0; color: #475569; }
 
-    .empty { color: var(--muted); text-align: center; padding: 24px 10px; }
+    .empty { color: var(--muted); text-align: center; padding: 18px 10px; }
+
+    /* Галерея фото всередині картки об'єкта */
+    .photos-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 10px;
+      margin: 12px 0;
+    }
+    .photo-card {
+      position: relative;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: #0f172a;
+      aspect-ratio: 1 / 1;
+    }
+    .photo-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      cursor: pointer;
+      display: block;
+    }
+    .photo-del-btn {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      background: rgba(220, 38, 38, 0.9);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      width: 26px;
+      height: 26px;
+      cursor: pointer;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+    }
 
     /* Модальні вікна */
     .modal-backdrop {
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.7);
+      background: rgba(15, 23, 42, 0.72);
       z-index: 1000;
       align-items: center;
       justify-content: center;
@@ -142,23 +185,23 @@
       border-radius: 14px;
       padding: 20px;
       width: 100%;
-      max-width: 480px;
+      max-width: 540px;
       max-height: 92vh;
       overflow-y: auto;
     }
-    .modal-photo { max-width: 900px; text-align: center; }
+    .modal-photo { max-width: 920px; text-align: center; }
     .modal-photo img {
       max-width: 100%;
-      max-height: 75vh;
+      max-height: 76vh;
       border-radius: 8px;
-      margin-top: 10px;
+      margin-top: 8px;
       background: #000;
     }
     .modal-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
       gap: 10px;
     }
     .modal-header h2, .modal-header h3 { margin: 0; }
@@ -177,7 +220,7 @@
       gap: 10px;
       margin-top: 12px;
     }
-    .status { font-size: 0.9rem; color: var(--muted); margin-top: 8px; text-align: center; }
+    .status { font-size: 0.9rem; color: var(--muted); text-align: center; min-height: 20px; }
   </style>
 </head>
 <body>
@@ -231,7 +274,7 @@
   </div>
 </div>
 
-<!-- Вікно конкретного об'єкта -->
+<!-- Вікно конкретного об'єкта з галереєю -->
 <div class="modal-backdrop" id="objectModal" onclick="if(event.target === this) closeModal('objectModal')">
   <div class="modal">
     <div class="modal-header">
@@ -242,20 +285,18 @@
       <button class="btn btn-outline" onclick="closeModal('objectModal')">✕</button>
     </div>
 
+    <!-- Кнопка завантаження кількох фото -->
+    <input type="file" id="hiddenFileInput" accept="image/*" multiple style="display:none;" onchange="uploadPhotosForCurrentObject(event)">
+    <button class="btn btn-success" style="width:100%;" id="btnUploadFile" onclick="document.getElementById('hiddenFileInput').click()">
+      📎 Додати фото (можна кілька)
+    </button>
+    <div class="status" id="objUploadStatus"></div>
+
+    <!-- Сітка збережених фото -->
+    <div id="photosContainer"></div>
+
     <div class="actions-stack">
-      <button class="btn btn-primary" id="btnViewSchema" onclick="openSchemaPhoto()">
-        🔍 Переглянути схему електрощитка
-      </button>
-
-      <!-- Прихований input для завантаження файлу з телефону/ПК -->
-      <input type="file" id="hiddenFileInput" accept="image/*" style="display:none;" onchange="uploadPhotoForCurrentObject(event)">
-      <button class="btn btn-success" id="btnUploadFile" onclick="document.getElementById('hiddenFileInput').click()">
-        📎 Додати файл (фото щитка)
-      </button>
-
-      <div class="status" id="objUploadStatus"></div>
-
-      <hr style="border:none; border-top:1px solid var(--border); width:100%; margin:6px 0;">
+      <hr style="border:none; border-top:1px solid var(--border); width:100%; margin:4px 0;">
       <button class="btn btn-danger" onclick="deleteCurrentObject()">🗑 Видалити об'єкт</button>
     </div>
   </div>
@@ -268,14 +309,13 @@
       <h3 id="photoTitle">Схема електрощитка</h3>
       <button class="btn btn-outline" onclick="closeModal('photoModal')">✕</button>
     </div>
-    <div id="photoLoading" class="empty">Завантаження фото...</div>
-    <img id="photoPreview" src="" alt="Схема електрощитка" style="display:none;">
+    <img id="photoPreview" src="" alt="Схема електрощитка">
   </div>
 </div>
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-  import { getDatabase, ref, onValue, get, set, push, update, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+  import { getDatabase, ref, onValue, get, push, update, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
   const firebaseConfig = {
     databaseURL: "https://oblk-61474-default-rtdb.firebaseio.com/"
@@ -288,8 +328,9 @@
   let allObjects = {};
   let currentRegion = "Захід";
   let selectedObjectId = null;
+  let currentPhotosMap = {}; // { photoId: base64 }
 
-  // 1. Завантажуємо лише легкий список (без фото!)
+  // 1. Легкий список об'єктів
   onValue(listRef, (snapshot) => {
     allObjects = snapshot.val() || {};
     renderList();
@@ -325,8 +366,9 @@
       html += `<div class="city-group">
         <div class="city-title">📍 ${city}</div>`;
       byCity[city].forEach(obj => {
-        const badge = obj.hasPhoto
-          ? `<span class="badge badge-ok">Є фото</span>`
+        const count = obj.photoCount ?? (obj.hasPhoto ? 1 : 0);
+        const badge = count > 0
+          ? `<span class="badge badge-ok">Фото: ${count}</span>`
           : `<span class="badge badge-empty">Немає фото</span>`;
         html += `
           <div class="object-item" onclick="openObjectModal('${obj.id}')">
@@ -341,7 +383,7 @@
     container.innerHTML = html;
   }
 
-  // 2. Додавання нового об'єкта
+  // 2. Створення об'єкта
   window.openAddModal = () => {
     document.getElementById('inpRegion').value = currentRegion;
     document.getElementById('inpCity').value = "";
@@ -366,14 +408,13 @@
         city,
         name,
         hasPhoto: false,
+        photoCount: 0,
         createdAt: Date.now()
       });
       closeModal('addModal');
-      // Перемикаємо регіон, якщо додали в інший
       document.querySelectorAll('.region-btn').forEach(b => {
         if (b.textContent === region) window.selectRegion(region, b);
       });
-      // Одразу відкриваємо створений об'єкт, щоб можна було додати фото
       openObjectModal(newRef.key);
     } catch (err) {
       alert("Помилка збереження: " + err.message);
@@ -382,111 +423,168 @@
     }
   };
 
-  // 3. Відкриття картки об'єкта
-  window.openObjectModal = (id) => {
+  // 3. Відкриття картки об'єкта і підвантаження всіх його фото
+  window.openObjectModal = async (id) => {
     const obj = allObjects[id];
     if (!obj) return;
     selectedObjectId = id;
+    currentPhotosMap = {};
+
     document.getElementById('objModalCity').textContent = `${obj.region} • ${obj.city}`;
     document.getElementById('objModalTitle').textContent = obj.name;
     document.getElementById('objUploadStatus').textContent = "";
-
-    const viewBtn = document.getElementById('btnViewSchema');
-    const uploadBtn = document.getElementById('btnUploadFile');
-    if (obj.hasPhoto) {
-      viewBtn.style.display = "inline-flex";
-      uploadBtn.textContent = "🔄 Замінити фото щитка";
-    } else {
-      viewBtn.style.display = "none";
-      uploadBtn.textContent = "📎 Додати файл (фото щитка)";
-    }
-
+    document.getElementById('photosContainer').innerHTML = `<div class="empty">Завантаження фото...</div>`;
     document.getElementById('objectModal').classList.add('open');
+
+    await loadObjectPhotos(id);
   };
 
-  // 4. Завантаження та стиснення фото в окрему гілку panels_photos/{id}
-  window.uploadPhotoForCurrentObject = (event) => {
-    const file = event.target.files[0];
-    if (!file || !selectedObjectId) return;
+  async function loadObjectPhotos(id) {
+    try {
+      const snap = await get(ref(db, `panels_photos/${id}`));
+      const val = snap.val();
+
+      if (!val) {
+        currentPhotosMap = {};
+      } else if (typeof val === "string") {
+        // Підтримка старого формату (одне фото)
+        currentPhotosMap = { legacy: val };
+      } else {
+        currentPhotosMap = val;
+      }
+      renderPhotosGrid();
+    } catch (err) {
+      document.getElementById('photosContainer').innerHTML = `<div class="empty">Помилка завантаження: ${err.message}</div>`;
+    }
+  }
+
+  function renderPhotosGrid() {
+    const container = document.getElementById('photosContainer');
+    const entries = Object.entries(currentPhotosMap);
+
+    if (entries.length === 0) {
+      container.innerHTML = `<div class="empty">Ще немає прикріплених фото. Натисніть зелену кнопку вище, щоб додати.</div>`;
+      return;
+    }
+
+    let html = `<div class="photos-grid">`;
+    entries.forEach(([photoId, base64]) => {
+      html += `
+        <div class="photo-card">
+          <img src="${base64}" alt="Фото щитка" onclick="viewFullPhoto('${photoId}')">
+          <button class="photo-del-btn" title="Видалити фото" onclick="deleteSinglePhoto('${photoId}')">✕</button>
+        </div>
+      `;
+    });
+    html += `</div>`;
+    container.innerHTML = html;
+  }
+
+  // Допоміжна функція стиснення одного файлу
+  function compressImage(file, maxWidth = 1400, quality = 0.78) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = reject;
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onerror = reject;
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          let w = img.width;
+          let h = img.height;
+          if (w > maxWidth) {
+            h = Math.round(h * (maxWidth / w));
+            w = maxWidth;
+          }
+          canvas.width = w;
+          canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // 4. Завантаження одного або кількох фото
+  window.uploadPhotosForCurrentObject = async (event) => {
+    const files = Array.from(event.target.files || []);
+    if (files.length === 0 || !selectedObjectId) return;
 
     const status = document.getElementById('objUploadStatus');
     const uploadBtn = document.getElementById('btnUploadFile');
-    status.textContent = "Стиснення та завантаження...";
     uploadBtn.disabled = true;
 
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const img = new Image();
-      img.onload = async () => {
-        const canvas = document.createElement('canvas');
-        const MAX_WIDTH = 1400; // Достатньо чітко для номіналів автоматів
-        let w = img.width;
-        let h = img.height;
-        if (w > MAX_WIDTH) {
-          h = Math.round(h * (MAX_WIDTH / w));
-          w = MAX_WIDTH;
-        }
-        canvas.width = w;
-        canvas.height = h;
-        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-
-        const base64 = canvas.toDataURL('image/jpeg', 0.78);
-        const kb = Math.round((base64.length * 3 / 4) / 1024);
-
-        try {
-          await set(ref(db, `panels_photos/${selectedObjectId}`), base64);
-          await update(ref(db, `panels_list/${selectedObjectId}`), {
-            hasPhoto: true,
-            updatedAt: Date.now()
-          });
-          status.textContent = `✅ Фото збережено (~${kb} КБ)`;
-          document.getElementById('btnViewSchema').style.display = "inline-flex";
-          uploadBtn.textContent = "🔄 Замінити фото щитка";
-        } catch (err) {
-          status.textContent = "❌ Помилка: " + err.message;
-        } finally {
-          uploadBtn.disabled = false;
-          event.target.value = "";
-        }
-      };
-      img.src = e.target.result;
-    };
-    reader.readAsDataURL(file);
-  };
-
-  // 5. Підвантаження ТІЛЬКИ ОДНОГО фото при натисканні «Переглянути схему»
-  window.openSchemaPhoto = async () => {
-    if (!selectedObjectId) return;
-    const obj = allObjects[selectedObjectId];
-    document.getElementById('photoTitle').textContent = `${obj.city} — ${obj.name}`;
-    const imgEl = document.getElementById('photoPreview');
-    const loadingEl = document.getElementById('photoLoading');
-
-    imgEl.style.display = "none";
-    imgEl.src = "";
-    loadingEl.style.display = "block";
-    loadingEl.textContent = "Завантаження фото...";
-    document.getElementById('photoModal').classList.add('open');
-
     try {
-      const snap = await get(ref(db, `panels_photos/${selectedObjectId}`));
-      if (snap.exists()) {
-        imgEl.src = snap.val();
-        loadingEl.style.display = "none";
-        imgEl.style.display = "block";
-      } else {
-        loadingEl.textContent = "Фото не знайдено в базі.";
+      // Якщо раніше було старе одиночне фото (рядок), переносимо його в новий формат
+      const oldSnap = await get(ref(db, `panels_photos/${selectedObjectId}`));
+      if (typeof oldSnap.val() === "string") {
+        const oldData = oldSnap.val();
+        await remove(ref(db, `panels_photos/${selectedObjectId}`));
+        const migratedRef = await push(ref(db, `panels_photos/${selectedObjectId}`), oldData);
+        currentPhotosMap = { [migratedRef.key]: oldData };
       }
+
+      for (let i = 0; i < files.length; i++) {
+        status.textContent = `Завантаження ${i + 1} з ${files.length}...`;
+        const base64 = await compressImage(files[i]);
+        const newPhotoRef = await push(ref(db, `panels_photos/${selectedObjectId}`), base64);
+        currentPhotosMap[newPhotoRef.key] = base64;
+        renderPhotosGrid();
+      }
+
+      const count = Object.keys(currentPhotosMap).length;
+      await update(ref(db, `panels_list/${selectedObjectId}`), {
+        hasPhoto: count > 0,
+        photoCount: count,
+        updatedAt: Date.now()
+      });
+
+      status.textContent = `✅ Додано фото: ${files.length}`;
     } catch (err) {
-      loadingEl.textContent = "Помилка завантаження: " + err.message;
+      status.textContent = "❌ Помилка: " + err.message;
+    } finally {
+      uploadBtn.disabled = false;
+      event.target.value = "";
     }
   };
 
-  // 6. Видалення об'єкта разом із фото
+  // 5. Перегляд фото на весь екран
+  window.viewFullPhoto = (photoId) => {
+    const src = currentPhotosMap[photoId];
+    if (!src) return;
+    const obj = allObjects[selectedObjectId];
+    document.getElementById('photoTitle').textContent = `${obj.city} — ${obj.name}`;
+    document.getElementById('photoPreview').src = src;
+    document.getElementById('photoModal').classList.add('open');
+  };
+
+  // 6. Видалення одного фото
+  window.deleteSinglePhoto = async (photoId) => {
+    if (!selectedObjectId || !confirm("Видалити це фото?")) return;
+
+    if (photoId === "legacy") {
+      await remove(ref(db, `panels_photos/${selectedObjectId}`));
+    } else {
+      await remove(ref(db, `panels_photos/${selectedObjectId}/${photoId}`));
+    }
+    delete currentPhotosMap[photoId];
+
+    const count = Object.keys(currentPhotosMap).length;
+    await update(ref(db, `panels_list/${selectedObjectId}`), {
+      hasPhoto: count > 0,
+      photoCount: count,
+      updatedAt: Date.now()
+    });
+    renderPhotosGrid();
+  };
+
+  // 7. Видалення всього об'єкта
   window.deleteCurrentObject = async () => {
     if (!selectedObjectId) return;
     const obj = allObjects[selectedObjectId];
-    if (!confirm(`Видалити об'єкт «${obj.name}» разом із фото?`)) return;
+    if (!confirm(`Видалити об'єкт «${obj.name}» разом з усіма фото?`)) return;
 
     await remove(ref(db, `panels_photos/${selectedObjectId}`));
     await remove(ref(db, `panels_list/${selectedObjectId}`));
